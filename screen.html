@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>大屏多功能接收端</title>
+  <link rel="manifest" href="./manifest-screen.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="大屏接收端">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -33,6 +42,18 @@
       font-size: 0.92rem; color: #cbd5e1; font-weight: 600;
       letter-spacing: 0.5px; font-variant-numeric: tabular-nums;
     }
+
+    #screen-pwa-install-btn {
+      display: none;
+      position: absolute; top: 24px; left: 28px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: #e0f2fe; padding: 8px 15px; border-radius: 20px;
+      font-size: 0.86rem; font-weight: 600; cursor: pointer;
+      align-items: center; gap: 6px; transition: all 0.2s;
+    }
+    #screen-pwa-install-btn:hover { background: rgba(59, 130, 246, 0.34); transform: translateY(-1px); }
 
     .standby-glass-card {
       display: flex; align-items: center; gap: 40px;
@@ -293,6 +314,7 @@
 <body>
 
   <div id="qrcode-view">
+    <button type="button" id="screen-pwa-install-btn" onclick="triggerScreenPwaInstall()">📲 安裝大屏 App</button>
     <div id="standby-clock">--:--</div>
 
     <div class="standby-glass-card">
@@ -2074,6 +2096,47 @@ function setToolbarToMinimized() {
       toggleScreenUrlModal(false);
       showScreenFtToast(`📺 大屏載入網頁中...`);
     };
+
+    // 🌟 PWA Service Worker 註冊與安裝引導
+    (function initScreenPwa() {
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW 註冊失敗:', err));
+        });
+      }
+
+      const installBtn = document.getElementById('screen-pwa-install-btn');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      let deferredScreenPrompt = null;
+
+      if (!isStandalone && isIos && installBtn) {
+        installBtn.style.display = 'inline-flex';
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredScreenPrompt = e;
+        if (!isStandalone && installBtn) installBtn.style.display = 'inline-flex';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredScreenPrompt = null;
+        if (installBtn) installBtn.style.display = 'none';
+        showScreenFtToast('✅ 已安裝為大屏桌面應用程式！');
+      });
+
+      window.triggerScreenPwaInstall = async function() {
+        if (deferredScreenPrompt) {
+          deferredScreenPrompt.prompt();
+          const { outcome } = await deferredScreenPrompt.userChoice;
+          if (outcome === 'accepted' && installBtn) installBtn.style.display = 'none';
+          deferredScreenPrompt = null;
+        } else if (isIos) {
+          alert('iPad / iPhone 安裝步驟：\n1. 點擊瀏覽器上的「分享 ⬆️」按鈕\n2. 選擇「加入主畫面」即可全螢幕啟動！');
+        }
+      };
+    })();
 
 </script>
 </body>

@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>傳屏遙控器</title>
+  <link rel="manifest" href="./manifest-mobile.webmanifest">
+  <meta name="theme-color" content="#007aff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="傳屏遙控器">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -29,7 +38,30 @@
       justify-content: space-between;
       align-items: center;
       padding: 4px 4px 10px;
+      gap: 8px;
     }
+
+    .top-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pwa-install-pill {
+      display: none;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 122, 255, 0.3);
+      background: rgba(0, 122, 255, 0.12);
+      color: #007aff;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s;
+    }
+    .pwa-install-pill:active { transform: scale(0.95); }
 
     .top-title {
       font-size: 1.08rem;
@@ -367,7 +399,10 @@
   <div class="app-shell">
     <div class="top-header">
       <div class="top-title">🖥️ 傳屏遙控器</div>
-      <div id="room-status-pill" class="room-pill">⚪ 未輸入房間碼</div>
+      <div class="top-header-right">
+        <button type="button" id="mobile-pwa-install-btn" class="pwa-install-pill" onclick="triggerMobilePwaInstall()">📲 安裝</button>
+        <div id="room-status-pill" class="room-pill">⚪ 未輸入房間碼</div>
+      </div>
     </div>
 
     <div class="card">
@@ -2935,6 +2970,46 @@ function stopCurrentRecorder(callback) {
     // 頁面所有變數與函式就緒後再統一啟動初始化監聽
     loadHistory();
     onRoomIdChanged();
+
+    // 🌟 PWA Service Worker 註冊與安裝引導
+    (function initMobilePwa() {
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW 註冊失敗:', err));
+        });
+      }
+
+      const installBtn = document.getElementById('mobile-pwa-install-btn');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      let deferredMobilePrompt = null;
+
+      if (!isStandalone && isIos && installBtn) {
+        installBtn.style.display = 'inline-flex';
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredMobilePrompt = e;
+        if (!isStandalone && installBtn) installBtn.style.display = 'inline-flex';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredMobilePrompt = null;
+        if (installBtn) installBtn.style.display = 'none';
+      });
+
+      window.triggerMobilePwaInstall = async function() {
+        if (deferredMobilePrompt) {
+          deferredMobilePrompt.prompt();
+          const { outcome } = await deferredMobilePrompt.userChoice;
+          if (outcome === 'accepted' && installBtn) installBtn.style.display = 'none';
+          deferredMobilePrompt = null;
+        } else if (isIos) {
+          alert('iPhone / iPad 安裝步驟：\n1. 點擊 Safari 底部的「分享 ⬆️」按鈕\n2. 往下滑選擇「加入主畫面」\n即可像原生 App 一樣從桌面直接開啟！');
+        }
+      };
+    })();
 
 </script>
 </body>

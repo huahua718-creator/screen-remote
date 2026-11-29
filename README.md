@@ -12,6 +12,7 @@
 ## ✨ 核心亮點
 
 * 🎨 **現代極簡毛玻璃介面**：首頁雙角色玻璃卡片引導進入，大屏待機畫面整合雙欄玻璃卡片、即時時鐘與一鍵複製連線網址；手機端採用直覺膠囊分段導覽列與柔和玻璃擬態面板。
+* 📲 **PWA 一鍵安裝為 App**：支援 Chrome / Edge（電腦與 Android）安裝成獨立視窗桌面／手機 App，亦支援 iOS Safari「加入主畫面」全螢幕開啟與基礎離線殼層快取。
 * 📱 **免裝 App、掃碼即用**：任何手機（iOS / Android）或平板開啟相機掃描大屏 QR Code 即可連線。
 * 📺 **全平台大屏相容**：教室觸控一體機、智慧電視、會議大屏、Windows / Mac / Linux 電腦瀏覽器皆可作為接收端。
 * ⚡ **WebRTC P2P 高速直連**：影音串流與檔案傳輸採用點對點端到端加密，無第三方伺服器儲存，不佔用雲端空間與流量。
@@ -104,11 +105,16 @@
 
 ```text
 screen-remote/
-├── index.html            # 角色導航首頁 (可選擇開啟大屏端或手機端)
-├── screen.html           # 大屏多功能接收端 (白板、投屏、檔案中心)
-├── mobile.html           # 手機遙控端 (網址、媒體鏡頭、標註、檔案傳輸)
-├── firebase-config.js    # 獨立 Firebase 金鑰設定檔 (開源模組化)
-└── README.md             # 專案詳細說明文件
+├── index.html                  # 角色導航首頁 (可選擇開啟大屏端或手機端)
+├── screen.html                 # 大屏多功能接收端 (白板、投屏、檔案中心)
+├── mobile.html                 # 手機遙控端 (網址、媒體鏡頭、標註、檔案傳輸)
+├── firebase-config.js          # 獨立 Firebase 金鑰設定檔 (開源模組化)
+├── sw.js                       # PWA Service Worker (Network-First 殼層快取)
+├── manifest.webmanifest        # 首頁 PWA 設定檔
+├── manifest-screen.webmanifest # 大屏端獨立安裝 PWA 設定檔
+├── manifest-mobile.webmanifest # 手機端獨立安裝 PWA 設定檔
+├── icons/                      # PWA 桌面與手機圖示集 (PNG / SVG)
+└── README.md                   # 專案詳細說明文件
 ```
 
 ---

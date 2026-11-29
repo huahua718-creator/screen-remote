@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>班務大屏傳屏助手</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#007aff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="大屏傳屏助手">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <!-- 如果有申請 Google AdSense，可在 <head> 引入 AdSense 腳本： -->
   <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
   <style>
@@ -179,6 +188,24 @@
       color: #007aff;
       border-bottom-color: #007aff;
     }
+
+    .pwa-install-btn {
+      display: none;
+      margin: 14px auto 0;
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 122, 255, 0.28);
+      background: rgba(0, 122, 255, 0.1);
+      color: #007aff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s;
+    }
+    .pwa-install-btn:hover { background: rgba(0, 122, 255, 0.18); transform: translateY(-1px); }
   </style>
 </head>
 <body>
@@ -212,6 +239,8 @@
       <span class="pill">🎥 實物投影</span>
       <span class="pill">📁 多檔快傳</span>
     </div>
+
+    <button type="button" id="pwa-install-btn" class="pwa-install-btn" onclick="triggerIndexPwaInstall()">📲 安裝成桌面 / 手機 App</button>
   </div>
 
   <!-- 🌟 廣告區塊（暫時停用，啟用時請移除此行與最底部的 --> 
@@ -239,5 +268,45 @@
     Design by <a href="https://huahua-tools-portal.vercel.app" target="_blank" rel="noopener noreferrer">華爸的數位魔法</a>
   </footer>
 
+  <script>
+    (function() {
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW 註冊失敗:', err));
+        });
+      }
+
+      const installBtn = document.getElementById('pwa-install-btn');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      let deferredPrompt = null;
+
+      if (!isStandalone && isIos && installBtn) {
+        installBtn.style.display = 'inline-flex';
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isStandalone && installBtn) installBtn.style.display = 'inline-flex';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (installBtn) installBtn.style.display = 'none';
+      });
+
+      window.triggerIndexPwaInstall = async function() {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted' && installBtn) installBtn.style.display = 'none';
+          deferredPrompt = null;
+        } else if (isIos) {
+          alert('iPhone / iPad 安裝步驟：\n1. 點擊瀏覽器底部的「分享 ⬆️」按鈕\n2. 往下滑選擇「加入主畫面」\n即可像原生 App 一樣全螢幕開啟！');
+        }
+      };
+    })();
+  </script>
 </body>
 </html>
