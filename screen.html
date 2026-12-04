@@ -309,6 +309,49 @@
     .sft-progress-wrap { background: rgba(255,255,255,0.15); border-radius: 8px; height: 10px; overflow: hidden; margin-top: 6px; }
     .sft-progress-fill { height: 100%; width: 0%; background: #007aff; transition: width 0.1s; }
 
+    /* 🎵 大屏 YouTube 背景音樂懸浮播放器 */
+    #screen-music-player {
+      display: none; position: fixed; bottom: 74px; left: 20px; width: 296px; z-index: 980;
+      background: rgba(15, 23, 42, 0.86); color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 18px;
+      padding: 10px 12px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .smp-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .smp-title-wrap { min-width: 0; flex: 1; }
+    .smp-badge { font-size: 0.7rem; color: #34d399; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+    .smp-title { font-size: 0.84rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .smp-icon-btn {
+      background: rgba(255,255,255,0.12); color: #fff; border: none; border-radius: 10px;
+      width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 0.82rem; flex-shrink: 0; transition: background 0.15s;
+    }
+    .smp-icon-btn:hover { background: rgba(255,255,255,0.24); }
+    .smp-video-wrap {
+      width: 2px; height: 2px; opacity: 0.01; overflow: hidden; position: absolute; pointer-events: none;
+      border-radius: 10px;
+    }
+    #screen-music-player.show-video .smp-video-wrap {
+      position: relative; width: 100%; height: 154px; opacity: 1; pointer-events: auto;
+      margin-bottom: 8px; background: #000;
+    }
+    .smp-controls { display: flex; align-items: center; gap: 6px; }
+    .smp-play-btn {
+      background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none;
+      border-radius: 12px; padding: 6px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .smp-loop-btn {
+      background: rgba(255,255,255,0.12); color: #cbd5e1; border: none; border-radius: 10px;
+      padding: 6px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .smp-loop-btn.active { background: #007aff; color: #fff; }
+    .smp-vol-slider { flex: 1; accent-color: #34d399; cursor: pointer; min-width: 60px; }
+    #screen-music-unblock-btn {
+      display: none; width: 100%; margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.5); background: rgba(245, 158, 11, 0.25);
+      color: #fde68a; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -379,11 +422,35 @@
     </svg>
   </div>
 
-  <!-- 🌟 大屏翻頁控制列 -->
+  <!-- 🌟 大屏翻頁與輪播控制列 -->
   <div id="screen-pager-bar">
     <button class="screen-pager-btn" onclick="changeScreenPage(-1)">◄ 上一張/頁</button>
     <span id="screen-page-indicator" style="color:white; font-weight:bold; font-size:1rem; min-width:90px; text-align:center;">1 / 1</span>
     <button class="screen-pager-btn" onclick="changeScreenPage(1)">下一張/頁 ►</button>
+    <button class="screen-pager-btn" id="screen-slideshow-btn" onclick="toggleScreenSlideshow()" style="background: linear-gradient(135deg, #10b981, #059669);" title="開啟或暫停自動輪播">▶️ 輪播</button>
+  </div>
+
+  <!-- 🌟 大屏 YouTube 背景音樂懸浮播放器 -->
+  <div id="screen-music-player">
+    <div class="smp-header">
+      <div class="smp-title-wrap">
+        <div class="smp-badge" id="screen-music-badge">🎵 YouTube 背景音樂</div>
+        <div class="smp-title" id="screen-music-title">載入中...</div>
+      </div>
+      <button type="button" class="smp-icon-btn" id="screen-music-video-toggle" onclick="toggleScreenMusicVideo()" title="顯示／收合影片小窗">🎬</button>
+      <button type="button" class="smp-icon-btn" onclick="stopScreenMusic()" title="停止並關閉音樂">✖</button>
+    </div>
+    <div class="smp-video-wrap">
+      <div id="yt-music-player-mount"></div>
+    </div>
+    <div class="smp-controls">
+      <button type="button" class="smp-play-btn" id="screen-music-play-btn" onclick="toggleScreenMusicPlay()">⏸️ 暫停</button>
+      <button type="button" class="smp-loop-btn active" id="screen-music-loop-btn" onclick="toggleScreenMusicLoop()" title="單曲／清單循環">🔁</button>
+      <span style="font-size:0.8rem;">🔊</span>
+      <input type="range" id="screen-music-vol" class="smp-vol-slider" min="0" max="100" value="80" oninput="onScreenMusicVolumeInput(this.value)">
+      <span id="screen-music-vol-label" style="font-size:0.74rem; color:#cbd5e1; min-width:30px; text-align:right;">80%</span>
+    </div>
+    <button type="button" id="screen-music-unblock-btn" onclick="unblockScreenMusicAudio()">🔊 瀏覽器阻擋自動播音，點此開始播放</button>
   </div>
 
   <!-- 🌟 大屏標註與縮放工具列 -->
@@ -1008,10 +1075,53 @@
       }
     });
 
+    let screenSlideshowState = { playing: false, intervalSec: 5, loop: true };
+
+    function updateScreenSlideshowBtn() {
+      const btn = document.getElementById('screen-slideshow-btn');
+      if (!btn) return;
+      if (screenSlideshowState.playing) {
+        btn.innerText = `⏸️ 暫停 (${screenSlideshowState.intervalSec || 5}s)`;
+        btn.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+      } else {
+        btn.innerText = '▶️ 輪播';
+        btn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+      }
+    }
+
+    onValue(ref(db, `screens/${screenId}/slideshow`), (snap) => {
+      const val = snap.val();
+      if (val && typeof val === 'object') {
+        if (!isSenderAuthorized(val)) return;
+        screenSlideshowState = {
+          playing: !!val.playing,
+          intervalSec: Number(val.intervalSec) || 5,
+          loop: val.loop !== false
+        };
+      } else {
+        screenSlideshowState = { playing: false, intervalSec: 5, loop: true };
+      }
+      updateScreenSlideshowBtn();
+    });
+
+    window.toggleScreenSlideshow = function() {
+      if (currentPhotoTotal <= 1) return;
+      const nextPlaying = !screenSlideshowState.playing;
+      update(screenRef, {
+        slideshow: {
+          playing: nextPlaying,
+          intervalSec: screenSlideshowState.intervalSec || 5,
+          loop: screenSlideshowState.loop !== false,
+          senderId: 'screen_host',
+          updatedAt: Date.now()
+        }
+      });
+    };
+
     window.changeScreenPage = function(delta) {
       const target = currentPhotoIndex + delta;
       if (target >= 1 && target <= currentPhotoTotal) {
-        update(screenRef, { requestPage: target });
+        update(screenRef, { requestPage: target, senderId: 'screen_host' });
       }
     };
 
@@ -1543,6 +1653,7 @@
 
     window.resetScreen = function() {
       remove(screenRef);
+      remove(screenMusicRef);
       set(screenRef, { mode: 'idle', senderId: 'screen_host' });
       runTransaction(screenLockRef, (cur) => ({
         exists: true,
@@ -2095,6 +2206,247 @@ function setToolbarToMinimized() {
       set(screenRef, { mode: 'url', url: url, senderId: 'screen_host', updatedAt: Date.now() });
       toggleScreenUrlModal(false);
       showScreenFtToast(`📺 大屏載入網頁中...`);
+    };
+
+    // ==========================================
+    // 🎵 大屏端 YouTube 背景音樂懸浮播放器
+    // ==========================================
+    const screenMusicRef = ref(db, `screenMusic/${screenId}`);
+    let ytPlayer = null;
+    let ytApiPromise = null;
+    let ytPlayerReady = false;
+    let currentMusicState = null;
+    let lastHandledMusicNonce = 0;
+    let screenMusicVolTimer = null;
+    let unblockCheckTimer = null;
+
+    function loadYouTubeIframeApi() {
+      if (window.YT && typeof window.YT.Player === 'function') {
+        return Promise.resolve();
+      }
+      if (ytApiPromise) return ytApiPromise;
+      ytApiPromise = new Promise((resolve) => {
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function() {
+          if (typeof prevReady === 'function') prevReady();
+          resolve();
+        };
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(tag);
+      });
+      return ytApiPromise;
+    }
+
+    function updateScreenMusicPanelUI() {
+      const panel = document.getElementById('screen-music-player');
+      const titleEl = document.getElementById('screen-music-title');
+      const badgeEl = document.getElementById('screen-music-badge');
+      const playBtn = document.getElementById('screen-music-play-btn');
+      const loopBtn = document.getElementById('screen-music-loop-btn');
+      const volSlider = document.getElementById('screen-music-vol');
+      const volLabel = document.getElementById('screen-music-vol-label');
+
+      if (!currentMusicState || !currentMusicState.active) {
+        if (panel) panel.style.display = 'none';
+        return;
+      }
+
+      if (panel) panel.style.display = 'block';
+      const isPlaying = currentMusicState.playing !== false;
+      const isLoop = currentMusicState.loop !== false;
+      const vol = typeof currentMusicState.volume === 'number' ? currentMusicState.volume : 80;
+
+      if (badgeEl) badgeEl.innerText = isPlaying ? '🎵 YouTube 背景音樂・播放中' : '⏸️ YouTube 背景音樂・已暫停';
+      if (titleEl) titleEl.innerText = currentMusicState.resolvedTitle || currentMusicState.title || currentMusicState.rawUrl || 'YouTube 音樂';
+      if (playBtn) playBtn.innerText = isPlaying ? '⏸️ 暫停' : '▶️ 播放';
+      if (loopBtn) loopBtn.classList.toggle('active', isLoop);
+      if (volSlider && document.activeElement !== volSlider) volSlider.value = vol;
+      if (volLabel) volLabel.innerText = `${vol}%`;
+    }
+
+    function scheduleAutoplayUnblockCheck() {
+      clearTimeout(unblockCheckTimer);
+      unblockCheckTimer = setTimeout(() => {
+        const unblockBtn = document.getElementById('screen-music-unblock-btn');
+        if (!unblockBtn || !ytPlayer || !ytPlayerReady || !currentMusicState || !currentMusicState.active || !currentMusicState.playing) return;
+        const st = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -1;
+        if (st !== window.YT.PlayerState.PLAYING && st !== window.YT.PlayerState.BUFFERING) {
+          unblockBtn.style.display = 'block';
+        }
+      }, 1500);
+    }
+
+    function applyPlaybackStateToYtPlayer() {
+      if (!ytPlayer || !ytPlayerReady || !currentMusicState) return;
+      const vol = typeof currentMusicState.volume === 'number' ? currentMusicState.volume : 80;
+      const isLoop = currentMusicState.loop !== false;
+      if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(vol);
+      if (vol > 0 && typeof ytPlayer.isMuted === 'function' && ytPlayer.isMuted()) {
+        ytPlayer.unMute();
+      }
+      if (currentMusicState.listId && typeof ytPlayer.setLoop === 'function') {
+        ytPlayer.setLoop(isLoop);
+      }
+      const curState = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -1;
+      if (currentMusicState.playing) {
+        if (curState !== window.YT.PlayerState.PLAYING && curState !== window.YT.PlayerState.BUFFERING) {
+          ytPlayer.playVideo();
+          scheduleAutoplayUnblockCheck();
+        }
+      } else {
+        if (curState === window.YT.PlayerState.PLAYING || curState === window.YT.PlayerState.BUFFERING) {
+          ytPlayer.pauseVideo();
+        }
+        const unblockBtn = document.getElementById('screen-music-unblock-btn');
+        if (unblockBtn) unblockBtn.style.display = 'none';
+      }
+    }
+
+    async function ensureAndLoadYtMusic(musicData) {
+      await loadYouTubeIframeApi();
+      if (!currentMusicState || !currentMusicState.active) return;
+
+      const isNewTrack = (musicData.playNonce && musicData.playNonce !== lastHandledMusicNonce);
+      if (!ytPlayer) {
+        lastHandledMusicNonce = musicData.playNonce || Date.now();
+        const playerVars = {
+          autoplay: musicData.playing !== false ? 1 : 0,
+          controls: 1,
+          rel: 0,
+          playsinline: 1,
+          origin: window.location.origin
+        };
+        if (musicData.listId) {
+          playerVars.listType = 'playlist';
+          playerVars.list = musicData.listId;
+        }
+        const opts = {
+          width: '100%',
+          height: '154',
+          playerVars: playerVars,
+          events: {
+            onReady: () => {
+              ytPlayerReady = true;
+              applyPlaybackStateToYtPlayer();
+            },
+            onStateChange: (event) => {
+              if (!window.YT || !ytPlayer) return;
+              const unblockBtn = document.getElementById('screen-music-unblock-btn');
+              if (event.data === window.YT.PlayerState.PLAYING) {
+                if (unblockBtn) unblockBtn.style.display = 'none';
+                const vData = typeof ytPlayer.getVideoData === 'function' ? ytPlayer.getVideoData() : null;
+                if (vData && vData.title && currentMusicState && !currentMusicState.customTitle) {
+                  currentMusicState.resolvedTitle = vData.title;
+                  updateScreenMusicPanelUI();
+                }
+              } else if (event.data === window.YT.PlayerState.ENDED) {
+                if (currentMusicState && currentMusicState.active && currentMusicState.loop !== false && !currentMusicState.listId) {
+                  ytPlayer.seekTo(0);
+                  ytPlayer.playVideo();
+                }
+              }
+            },
+            onError: () => {
+              showScreenFtToast('⚠️ 此 YouTube 曲目無法嵌入播放，請換一首或改用播放清單');
+            }
+          }
+        };
+        if (musicData.videoId) opts.videoId = musicData.videoId;
+        ytPlayer = new window.YT.Player('yt-music-player-mount', opts);
+      } else if (isNewTrack && ytPlayerReady) {
+        lastHandledMusicNonce = musicData.playNonce;
+        if (musicData.listId) {
+          ytPlayer.loadPlaylist({ list: musicData.listId, listType: 'playlist', index: 0 });
+        } else if (musicData.videoId) {
+          ytPlayer.loadVideoById(musicData.videoId);
+        }
+        applyPlaybackStateToYtPlayer();
+      } else if (ytPlayerReady) {
+        applyPlaybackStateToYtPlayer();
+      }
+    }
+
+    onValue(screenMusicRef, (snap) => {
+      const val = snap.val();
+      if (!val || !val.active) {
+        currentMusicState = null;
+        lastHandledMusicNonce = 0;
+        clearTimeout(unblockCheckTimer);
+        if (ytPlayer && ytPlayerReady && typeof ytPlayer.stopVideo === 'function') {
+          try { ytPlayer.stopVideo(); } catch (e) {}
+        }
+        const unblockBtn = document.getElementById('screen-music-unblock-btn');
+        if (unblockBtn) unblockBtn.style.display = 'none';
+        updateScreenMusicPanelUI();
+        return;
+      }
+      if (!isSenderAuthorized(val)) return;
+
+      const prevResolvedTitle = currentMusicState && currentMusicState.playNonce === val.playNonce
+        ? currentMusicState.resolvedTitle
+        : '';
+      currentMusicState = { ...val, resolvedTitle: prevResolvedTitle || val.title || '' };
+      updateScreenMusicPanelUI();
+      ensureAndLoadYtMusic(currentMusicState);
+    });
+
+    window.toggleScreenMusicVideo = function() {
+      const panel = document.getElementById('screen-music-player');
+      if (panel) panel.classList.toggle('show-video');
+    };
+
+    window.toggleScreenMusicPlay = function() {
+      if (!currentMusicState || !currentMusicState.active) return;
+      update(screenMusicRef, {
+        playing: !currentMusicState.playing,
+        senderId: 'screen_host',
+        updatedAt: Date.now()
+      });
+    };
+
+    window.toggleScreenMusicLoop = function() {
+      if (!currentMusicState || !currentMusicState.active) return;
+      update(screenMusicRef, {
+        loop: currentMusicState.loop === false,
+        senderId: 'screen_host',
+        updatedAt: Date.now()
+      });
+    };
+
+    window.onScreenMusicVolumeInput = function(val) {
+      const vol = Math.min(Math.max(0, Number(val) || 0), 100);
+      const label = document.getElementById('screen-music-vol-label');
+      if (label) label.innerText = `${vol}%`;
+      if (ytPlayer && ytPlayerReady) {
+        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(vol);
+        if (vol > 0 && typeof ytPlayer.isMuted === 'function' && ytPlayer.isMuted()) ytPlayer.unMute();
+      }
+      if (!currentMusicState || !currentMusicState.active) return;
+      currentMusicState.volume = vol;
+      clearTimeout(screenMusicVolTimer);
+      screenMusicVolTimer = setTimeout(() => {
+        update(screenMusicRef, {
+          volume: vol,
+          senderId: 'screen_host',
+          updatedAt: Date.now()
+        });
+      }, 120);
+    };
+
+    window.unblockScreenMusicAudio = function() {
+      if (ytPlayer && ytPlayerReady) {
+        const vol = (currentMusicState && typeof currentMusicState.volume === 'number') ? currentMusicState.volume : 80;
+        if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(vol);
+        if (typeof ytPlayer.playVideo === 'function') ytPlayer.playVideo();
+      }
+      const unblockBtn = document.getElementById('screen-music-unblock-btn');
+      if (unblockBtn) unblockBtn.style.display = 'none';
+    };
+
+    window.stopScreenMusic = function() {
+      remove(screenMusicRef);
     };
 
     // 🌟 PWA Service Worker 註冊與安裝引導

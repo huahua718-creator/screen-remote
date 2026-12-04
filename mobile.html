@@ -239,19 +239,45 @@
 
     /* Segmented Control 膠囊分段導覽列 */
     .nav-tabs {
-      display: flex; gap: 4px; margin-bottom: 12px;
+      display: flex; gap: 3px; margin-bottom: 12px;
       background: rgba(118, 118, 128, 0.14);
       padding: 4px; border-radius: 14px;
       backdrop-filter: blur(10px);
     }
     .tab-btn {
-      flex: 1; padding: 9px 4px; font-size: 0.82rem; border: none;
+      flex: 1; padding: 8px 2px; font-size: 0.76rem; border: none;
       background: transparent; color: #475569; border-radius: 10px;
-      font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+      font-weight: 700; cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
     }
     .tab-btn.active {
       background: #ffffff; color: #007aff;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .slideshow-bar {
+      margin-bottom: 10px; padding: 9px 11px;
+      background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px;
+    }
+    .slideshow-toggle-btn {
+      padding: 6px 12px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .slideshow-toggle-btn.playing {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+
+    .music-remote-box {
+      display: none; margin-top: 14px; padding: 13px;
+      background: linear-gradient(135deg, #f0fdf4 0%, #ecfeff 100%);
+      border: 1px solid #86efac; border-radius: 14px;
+    }
+    .music-ctl-row {
+      display: flex; gap: 8px; align-items: center; margin-top: 10px;
+    }
+    .music-ctl-btn {
+      flex: 1; padding: 9px 8px; border-radius: 10px; border: none;
+      font-size: 0.84rem; font-weight: 700; color: #fff; cursor: pointer;
     }
     
     .tab-content { display: none; }
@@ -459,6 +485,7 @@
       <button class="tab-btn active" onclick="switchTab('url-tab', this)">🌐 網址</button>
       <button class="tab-btn" id="cam-tab-btn" onclick="switchTab('camera-tab', this)">🎥 媒體</button>
       <button class="tab-btn" id="draw-tab-btn" onclick="switchTab('draw-tab', this)">✏️ 畫筆</button>
+      <button class="tab-btn" id="music-tab-btn" onclick="switchTab('music-tab', this)">🎵 音樂</button>
       <button class="tab-btn" id="file-tab-btn" onclick="switchTab('file-tab', this)">📁 傳檔</button>
     </div>
 
@@ -519,6 +546,28 @@
         <button class="nav-pager-btn" onclick="nextPdfPage()">下一頁 ►</button>
       </div>
 
+      <!-- 🌟 照片 / PDF 自動輪播控制列 -->
+      <div id="slideshow-control-bar" class="slideshow-bar" style="display: none;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="mobile-slideshow-btn" class="slideshow-toggle-btn" onclick="toggleSlideshow()">▶️ 自動輪播</button>
+          <div style="display: flex; align-items: center; gap: 5px; font-size: 0.82rem; color: #334155;">
+            <span>間隔</span>
+            <select id="slideshow-interval-select" onchange="onSlideshowSettingChanged()" style="width: auto; margin: 0; padding: 5px 8px; font-size: 0.82rem; border-radius: 8px;">
+              <option value="3">3 秒</option>
+              <option value="5" selected>5 秒</option>
+              <option value="8">8 秒</option>
+              <option value="10">10 秒</option>
+              <option value="15">15 秒</option>
+              <option value="30">30 秒</option>
+            </select>
+          </div>
+          <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.8rem; cursor: pointer;">
+            <input type="checkbox" id="slideshow-loop-checkbox" checked onchange="onSlideshowSettingChanged()" style="width: auto; margin: 0;">
+            🔁 循環
+          </label>
+        </div>
+      </div>
+
       <div id="mobile-pad-viewport">
         <div id="mobile-zoom-layer">
           <img id="mobile-pad-img" src="" alt="" draggable="false">
@@ -545,7 +594,48 @@
       </div>
     </div>
 
-    <!-- 4. 檔案傳輸頁籤 (支援雙向與複數檔案傳送) -->
+    <!-- 4. YouTube 背景音樂頁籤 -->
+    <div id="music-tab" class="tab-content card">
+      <label for="music-url-input">貼上 YouTube / YouTube Music 歌曲或播放清單連結：</label>
+      <input type="url" id="music-url-input" placeholder="例如：https://youtu.be/... 或播放清單連結">
+
+      <label for="music-name-input">音樂名稱（選填）：</label>
+      <input type="text" id="music-name-input" placeholder="例如：早自習輕音樂 / 下課歌單">
+
+      <label for="music-history-select">歷史音樂清單：</label>
+      <select id="music-history-select" onchange="selectMusicHistory(this.value)">
+        <option value="">-- 點擊選擇過往播放過的音樂 --</option>
+      </select>
+
+      <button type="button" class="action-btn push-btn" onclick="playYoutubeMusicOnScreen()">🎵 在大屏背景播放音樂</button>
+      <button type="button" style="width:100%; background:none; border:none; color:#8e8e93; font-size:0.75rem; margin-top:8px; cursor:pointer;" onclick="clearMusicHistory()">清空歷史音樂紀錄</button>
+      <p style="font-size:0.76rem; color:#64748b; margin:8px 0 0; line-height:1.45;">
+        💡 背景音樂會在大屏左下角以迷你播放器運作，可同時搭配「待機 QR 畫面」、「照片／PDF 輪播」或「網頁瀏覽」播放而不被覆蓋。
+      </p>
+
+      <!-- 正在播放時的即時遠端遙控面板 -->
+      <div id="mobile-music-remote" class="music-remote-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span id="mobile-music-status-badge" style="font-size:0.78rem; font-weight:800; color:#15803d;">▶️ 播放中</span>
+          <span id="mobile-music-loop-badge" style="font-size:0.74rem; color:#0f766e; font-weight:700;">🔁 循環開</span>
+        </div>
+        <div id="mobile-music-title" style="font-size:0.9rem; font-weight:800; color:#0f172a; margin-top:4px; word-break:break-all;"></div>
+
+        <div class="music-ctl-row">
+          <button type="button" class="music-ctl-btn" id="mobile-music-play-btn" style="background:#0ea5e9;" onclick="toggleMobileMusicPlay()">⏸️ 暫停</button>
+          <button type="button" class="music-ctl-btn" id="mobile-music-loop-btn" style="background:#10b981;" onclick="toggleMobileMusicLoop()">🔁 循環：開</button>
+          <button type="button" class="music-ctl-btn" style="background:#ef4444;" onclick="stopMobileMusic()">⏹️ 停止</button>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+          <span style="font-size:0.82rem; font-weight:700; color:#334155;">🔊 音量</span>
+          <input type="range" id="mobile-music-vol" min="0" max="100" value="80" oninput="onMobileMusicVolumeInput(this.value)" style="flex:1; margin:0; padding:0; accent-color:#10b981;">
+          <span id="mobile-music-vol-label" style="font-size:0.8rem; font-weight:700; color:#0f172a; min-width:34px; text-align:right;">80%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 檔案傳輸頁籤 (支援雙向與複數檔案傳送) -->
     <div id="file-tab" class="tab-content card">
       <!-- 傳輸限制與說明 -->
       <div style="background: #eef7ff; border: 1px solid #b8daff; border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 0.85rem; color: #004085; line-height: 1.5;">
@@ -737,6 +827,8 @@
     let mobileDrawChildRef = null;
     let mobileDrawValRef = null;
     let mobileViewTransformRef = null;
+    let mobileSlideshowRef = null;
+    let mobileMusicRef = null;
     let ftReqRef = null;
     let pushedUrlRef = null;
     let latestIncomingUrl = null;
@@ -781,6 +873,9 @@
       if (mobileDrawChildRef) { off(mobileDrawChildRef); mobileDrawChildRef = null; }
       if (mobileDrawValRef) { off(mobileDrawValRef); mobileDrawValRef = null; }
       if (mobileViewTransformRef) { off(mobileViewTransformRef); mobileViewTransformRef = null; }
+      if (mobileSlideshowRef) { off(mobileSlideshowRef); mobileSlideshowRef = null; }
+      if (mobileMusicRef) { off(mobileMusicRef); mobileMusicRef = null; }
+      if (typeof stopLocalSlideshowTimer === 'function') stopLocalSlideshowTimer();
     }
 
     function forceReleaseUnauthorizedMedia() {
@@ -888,6 +983,8 @@
       listenToScreenFtRequests();
       if (typeof listenToScreenDrawEvents === 'function') listenToScreenDrawEvents();
       if (typeof listenToScreenViewTransform === 'function') listenToScreenViewTransform();
+      if (typeof listenToSlideshowState === 'function') listenToSlideshowState();
+      if (typeof listenToScreenMusicState === 'function') listenToScreenMusicState();
       const fileTab = document.getElementById('file-tab');
       if (fileTab && fileTab.classList.contains('active') && typeof ensureMobileFtConnection === 'function') {
         ensureMobileFtConnection(false);
@@ -998,11 +1095,14 @@
       onValue(requestPageRef, (snap) => {
         const reqPage = snap.val();
         if (reqPage) {
+          const skipSwitch = !!isDrawFullscreen;
           if (currentMediaSubtype === 'photo' && reqPage !== currentPhotoIndex + 1 && photoList.length > 0) {
-            sendPhotoIndex(reqPage - 1);
+            sendPhotoIndex(reqPage - 1, skipSwitch);
+            if (typeof restartSlideshowTimerIfPlaying === 'function') restartSlideshowTimerIfPlaying();
           } else if (currentMediaSubtype === 'pdf' && reqPage !== currentPdfPage && pdfDoc) {
             currentPdfPage = reqPage;
-            renderAndSendPdfPage(currentPdfPage);
+            renderAndSendPdfPage(currentPdfPage, skipSwitch);
+            if (typeof restartSlideshowTimerIfPlaying === 'function') restartSlideshowTimerIfPlaying();
           }
         }
       });
@@ -1064,6 +1164,7 @@
     window.sendUrl = function() {
       if (!ensureRoomAuthorized(true)) return;
       const screenId = getScreenId(false); if (!screenId) return;
+      if (typeof stopLocalSlideshow === 'function') stopLocalSlideshow(true);
       stopWebRTC();
       let url = document.getElementById('url-input').value.trim();
       const name = document.getElementById('url-name-input').value.trim();
@@ -1080,6 +1181,7 @@
       const files = Array.from(e.target.files);
       if (files.length === 0) return;
 
+      if (typeof stopLocalSlideshow === 'function') stopLocalSlideshow(true);
       currentMediaSubtype = 'photo';
       photoList = [];
       currentPhotoIndex = 0;
@@ -1091,8 +1193,9 @@
 
       document.getElementById('pdf-pager').style.display = 'none';
       document.getElementById('photo-pager').style.display = photoList.length > 1 ? 'block' : 'none';
+      if (typeof updateSlideshowBarVisibility === 'function') updateSlideshowBarVisibility();
 
-      sendPhotoIndex(0);
+      sendPhotoIndex(0, false);
     };
 
     function processImageFile(file) {
@@ -1117,7 +1220,7 @@
       });
     }
 
-    function sendPhotoIndex(index) {
+    function sendPhotoIndex(index, autoAdvance = false) {
       if (index < 0 || index >= photoList.length) return;
       currentPhotoIndex = index;
       document.getElementById('photo-indicator').innerText = `${currentPhotoIndex + 1} / ${photoList.length}`;
@@ -1144,12 +1247,18 @@
         senderId: mobileClientId,
         updatedAt: Date.now()
       }).then(() => {
-        document.getElementById('draw-tab-btn').click();
+        if (!autoAdvance) document.getElementById('draw-tab-btn').click();
       });
     }
 
-    window.prevPhoto = function() { sendPhotoIndex(currentPhotoIndex - 1); };
-    window.nextPhoto = function() { sendPhotoIndex(currentPhotoIndex + 1); };
+    window.prevPhoto = function() {
+      sendPhotoIndex(currentPhotoIndex - 1, false);
+      if (typeof restartSlideshowTimerIfPlaying === 'function') restartSlideshowTimerIfPlaying();
+    };
+    window.nextPhoto = function() {
+      sendPhotoIndex(currentPhotoIndex + 1, false);
+      if (typeof restartSlideshowTimerIfPlaying === 'function') restartSlideshowTimerIfPlaying();
+    };
 
     // PDF 文件處理
     window.handlePdfSelect = async function(e) {
@@ -1157,6 +1266,7 @@
       const file = e.target.files[0];
       if (!file) return;
 
+      if (typeof stopLocalSlideshow === 'function') stopLocalSlideshow(true);
       currentMediaSubtype = 'pdf';
       document.getElementById('photo-pager').style.display = 'none';
 
@@ -1166,12 +1276,13 @@
         pdfDoc = await pdfjsLib.getDocument(typedarray).promise;
         currentPdfPage = 1;
         document.getElementById('pdf-pager').style.display = 'block';
-        renderAndSendPdfPage(currentPdfPage);
+        if (typeof updateSlideshowBarVisibility === 'function') updateSlideshowBarVisibility();
+        renderAndSendPdfPage(currentPdfPage, false);
       };
       fileReader.readAsArrayBuffer(file);
     };
 
-    async function renderAndSendPdfPage(pageNum) {
+    async function renderAndSendPdfPage(pageNum, autoAdvance = false) {
       if (!pdfDoc) return;
       const page = await pdfDoc.getPage(pageNum);
       const viewport = page.getViewport({ scale: 1.5 });
@@ -1205,21 +1316,23 @@
         senderId: mobileClientId,
         updatedAt: Date.now()
       }).then(() => {
-        document.getElementById('draw-tab-btn').click();
+        if (!autoAdvance) document.getElementById('draw-tab-btn').click();
       });
     }
 
     window.prevPdfPage = function() {
       if (currentPdfPage > 1) {
         currentPdfPage--;
-        renderAndSendPdfPage(currentPdfPage);
+        renderAndSendPdfPage(currentPdfPage, false);
+        if (typeof restartSlideshowTimerIfPlaying === 'function') restartSlideshowTimerIfPlaying();
       }
     };
 
     window.nextPdfPage = function() {
       if (pdfDoc && currentPdfPage < pdfDoc.numPages) {
         currentPdfPage++;
-        renderAndSendPdfPage(currentPdfPage);
+        renderAndSendPdfPage(currentPdfPage, false);
+        if (typeof restartSlideshowTimerIfPlaying === 'function') restartSlideshowTimerIfPlaying();
       }
     };
 
@@ -1236,6 +1349,7 @@
       if (!ensureRoomAuthorized(true)) { e.target.value = ''; return; }
       const file = e.target.files[0];
       if (!file) return;
+      if (typeof stopLocalSlideshow === 'function') stopLocalSlideshow(true);
       const screenId = getScreenId(false); if (!screenId) return;
 
       closePeerConnection();
@@ -1336,6 +1450,7 @@
     // 1. 修改鏡頭啟動邏輯（同時申請影音權限，但預設聲音關閉）
 window.startWebRTC = async function(type) {
   if (!ensureRoomAuthorized(true)) return;
+  if (typeof stopLocalSlideshow === 'function') stopLocalSlideshow(true);
   try {
     const constraints = type === 'camera' 
       ? { 
@@ -1556,6 +1671,7 @@ function stopCurrentRecorder(callback) {
 
     window.pushSnapshotToScreen = function() {
       if (!ensureRoomAuthorized(true)) return;
+      if (typeof stopLocalSlideshow === 'function') stopLocalSlideshow(true);
       const screenId = getScreenId(false); if (!screenId) return;
       const video = document.getElementById('local-preview');
       if (!video || !video.srcObject) return;
@@ -1860,10 +1976,12 @@ function stopCurrentRecorder(callback) {
 
     window.clearPhotoBackground = function() {
       if (!ensureRoomAuthorized(true)) return;
+      if (typeof stopLocalSlideshow === 'function') stopLocalSlideshow(true);
       setPadBackground(null);
       mobileResetZoom(true);
       document.getElementById('photo-pager').style.display = 'none';
       document.getElementById('pdf-pager').style.display = 'none';
+      if (typeof updateSlideshowBarVisibility === 'function') updateSlideshowBarVisibility();
     };
 
     window.toggleLiveDraw = function() {
@@ -2451,6 +2569,7 @@ function stopCurrentRecorder(callback) {
       if (!screenId) return;
       
       if (confirm('確定要結束大屏當前投放，讓大屏返回待機 QR Code 畫面嗎？')) {
+        if (typeof stopLocalSlideshow === 'function') stopLocalSlideshow(true);
         stopWebRTC(); // 若手機正在開鏡頭/麥克風，先停止本地傳輸
         
         // 傳送 idle 指令給 Firebase，大屏收到後會立刻重設畫面（保留鎖定狀態）
@@ -2967,8 +3086,351 @@ function stopCurrentRecorder(callback) {
       });
     }
 
+    // ==========================================
+    // 🔄 照片 / PDF 自動輪播控制模組
+    // ==========================================
+    let slideshowPlaying = false;
+    let slideshowIntervalSec = 5;
+    let slideshowLoop = true;
+    let slideshowTimer = null;
+
+    function getSlideshowTotalCount() {
+      if (currentMediaSubtype === 'photo' && photoList.length > 1) return photoList.length;
+      if (currentMediaSubtype === 'pdf' && pdfDoc && pdfDoc.numPages > 1) return pdfDoc.numPages;
+      return 0;
+    }
+
+    function updateSlideshowBarVisibility() {
+      const bar = document.getElementById('slideshow-control-bar');
+      if (!bar) return;
+      bar.style.display = getSlideshowTotalCount() > 1 ? 'block' : 'none';
+    }
+
+    function updateSlideshowControlUI() {
+      const btn = document.getElementById('mobile-slideshow-btn');
+      const sel = document.getElementById('slideshow-interval-select');
+      const loopCb = document.getElementById('slideshow-loop-checkbox');
+      if (btn) {
+        btn.classList.toggle('playing', slideshowPlaying);
+        btn.innerText = slideshowPlaying ? `⏸️ 暫停輪播 (${slideshowIntervalSec}s)` : '▶️ 自動輪播';
+      }
+      if (sel && String(sel.value) !== String(slideshowIntervalSec)) {
+        sel.value = String(slideshowIntervalSec);
+      }
+      if (loopCb) loopCb.checked = slideshowLoop;
+      updateSlideshowBarVisibility();
+    }
+
+    function stopLocalSlideshowTimer() {
+      if (slideshowTimer) {
+        clearInterval(slideshowTimer);
+        slideshowTimer = null;
+      }
+    }
+
+    function syncSlideshowStateToFirebase() {
+      const screenId = getScreenId(false);
+      if (!screenId || !ensureRoomAuthorized(false)) return;
+      update(ref(db, `screens/${screenId}`), {
+        slideshow: {
+          playing: slideshowPlaying,
+          intervalSec: slideshowIntervalSec,
+          loop: slideshowLoop,
+          senderId: mobileClientId,
+          updatedAt: Date.now()
+        }
+      });
+    }
+
+    function advanceSlideshowOneStep() {
+      if (activePadPinching || isRoomBlockedByLock()) return;
+      if (currentMediaSubtype === 'photo' && photoList.length > 1) {
+        if (currentPhotoIndex + 1 < photoList.length) {
+          sendPhotoIndex(currentPhotoIndex + 1, true);
+        } else if (slideshowLoop) {
+          sendPhotoIndex(0, true);
+        } else {
+          stopLocalSlideshow(true);
+        }
+      } else if (currentMediaSubtype === 'pdf' && pdfDoc && pdfDoc.numPages > 1) {
+        if (currentPdfPage < pdfDoc.numPages) {
+          currentPdfPage++;
+          renderAndSendPdfPage(currentPdfPage, true);
+        } else if (slideshowLoop) {
+          currentPdfPage = 1;
+          renderAndSendPdfPage(1, true);
+        } else {
+          stopLocalSlideshow(true);
+        }
+      } else {
+        stopLocalSlideshow(true);
+      }
+    }
+
+    function restartSlideshowTimerIfPlaying() {
+      stopLocalSlideshowTimer();
+      if (!slideshowPlaying || getSlideshowTotalCount() <= 1) return;
+      slideshowTimer = setInterval(advanceSlideshowOneStep, Math.max(1, slideshowIntervalSec) * 1000);
+    }
+
+    function stopLocalSlideshow(syncRemote = true) {
+      const wasPlaying = slideshowPlaying;
+      slideshowPlaying = false;
+      stopLocalSlideshowTimer();
+      updateSlideshowControlUI();
+      if (syncRemote && wasPlaying) {
+        syncSlideshowStateToFirebase();
+      }
+    }
+
+    window.toggleSlideshow = function() {
+      if (!ensureRoomAuthorized(true)) return;
+      if (getSlideshowTotalCount() <= 1) {
+        alert('請先在「媒體」頁籤上傳 2 張以上照片或多頁 PDF！');
+        return;
+      }
+      slideshowPlaying = !slideshowPlaying;
+      updateSlideshowControlUI();
+      restartSlideshowTimerIfPlaying();
+      syncSlideshowStateToFirebase();
+    };
+
+    window.onSlideshowSettingChanged = function() {
+      const sel = document.getElementById('slideshow-interval-select');
+      const loopCb = document.getElementById('slideshow-loop-checkbox');
+      slideshowIntervalSec = sel ? Math.max(1, Number(sel.value) || 5) : 5;
+      slideshowLoop = loopCb ? !!loopCb.checked : true;
+      updateSlideshowControlUI();
+      restartSlideshowTimerIfPlaying();
+      syncSlideshowStateToFirebase();
+    };
+
+    function listenToSlideshowState() {
+      const screenId = getScreenId(false);
+      if (!screenId) return;
+      if (mobileSlideshowRef) off(mobileSlideshowRef);
+      mobileSlideshowRef = ref(db, `screens/${screenId}/slideshow`);
+      onValue(mobileSlideshowRef, (snap) => {
+        const val = snap.val();
+        if (!val || typeof val !== 'object') {
+          slideshowPlaying = false;
+          stopLocalSlideshowTimer();
+          updateSlideshowControlUI();
+          return;
+        }
+        slideshowPlaying = !!val.playing && getSlideshowTotalCount() > 1;
+        slideshowIntervalSec = Number(val.intervalSec) || 5;
+        slideshowLoop = val.loop !== false;
+        updateSlideshowControlUI();
+        restartSlideshowTimerIfPlaying();
+      });
+    }
+
+    // ==========================================
+    // 🎵 YouTube 背景音樂遠端控制模組
+    // ==========================================
+    let currentMobileMusicState = null;
+    let mobileMusicVolTimer = null;
+
+    function parseYouTubeUrl(rawUrl) {
+      if (!rawUrl) return null;
+      let u;
+      try {
+        u = new URL(/^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : 'https://' + rawUrl.trim());
+      } catch (e) {
+        return null;
+      }
+      const host = u.hostname.replace(/^www\./, '').toLowerCase();
+      if (!['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)) {
+        return null;
+      }
+      let videoId = null;
+      const listId = u.searchParams.get('list') || null;
+      if (host === 'youtu.be') {
+        videoId = u.pathname.replace(/^\//, '').split('/')[0] || null;
+      } else if (u.searchParams.get('v')) {
+        videoId = u.searchParams.get('v');
+      } else {
+        const m = u.pathname.match(/\/(?:embed|shorts|live|v)\/([\w-]{11})/);
+        if (m) videoId = m[1];
+      }
+      if (videoId && !/^[\w-]{11}$/.test(videoId)) videoId = null;
+      if (!videoId && !listId) return null;
+      return { videoId, listId };
+    }
+
+    function loadMusicHistory() {
+      const history = JSON.parse(localStorage.getItem('pushedMusicHistory') || '[]');
+      const select = document.getElementById('music-history-select');
+      if (!select) return;
+      select.innerHTML = '<option value="">-- 點擊選擇過往播放過的音樂 --</option>';
+      history.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.url;
+        opt.dataset.name = item.name || '';
+        const label = item.name || item.url;
+        opt.textContent = label.length > 32 ? label.substring(0, 29) + '...' : label;
+        select.appendChild(opt);
+      });
+    }
+
+    function saveMusicHistory(url, name) {
+      if (!url) return;
+      let history = JSON.parse(localStorage.getItem('pushedMusicHistory') || '[]');
+      history = history.filter(item => item.url !== url);
+      history.unshift({ url, name: name || '' });
+      if (history.length > 15) history = history.slice(0, 15);
+      localStorage.setItem('pushedMusicHistory', JSON.stringify(history));
+      loadMusicHistory();
+    }
+
+    window.selectMusicHistory = function(url) {
+      if (!url) return;
+      document.getElementById('music-url-input').value = url;
+      const sel = document.getElementById('music-history-select');
+      const opt = sel.options[sel.selectedIndex];
+      document.getElementById('music-name-input').value = (opt && opt.dataset.name) ? opt.dataset.name : '';
+    };
+
+    window.clearMusicHistory = function() {
+      if (confirm('確定要清空手機儲存的音樂歷史紀錄嗎？')) {
+        localStorage.removeItem('pushedMusicHistory');
+        document.getElementById('music-url-input').value = '';
+        document.getElementById('music-name-input').value = '';
+        loadMusicHistory();
+      }
+    };
+
+    function updateMobileMusicRemoteUI() {
+      const box = document.getElementById('mobile-music-remote');
+      if (!box) return;
+      if (!currentMobileMusicState || !currentMobileMusicState.active) {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = 'block';
+      const isPlaying = currentMobileMusicState.playing !== false;
+      const isLoop = currentMobileMusicState.loop !== false;
+      const vol = typeof currentMobileMusicState.volume === 'number' ? currentMobileMusicState.volume : 80;
+
+      const statusBadge = document.getElementById('mobile-music-status-badge');
+      const loopBadge = document.getElementById('mobile-music-loop-badge');
+      const titleEl = document.getElementById('mobile-music-title');
+      const playBtn = document.getElementById('mobile-music-play-btn');
+      const loopBtn = document.getElementById('mobile-music-loop-btn');
+      const volSlider = document.getElementById('mobile-music-vol');
+      const volLabel = document.getElementById('mobile-music-vol-label');
+
+      if (statusBadge) {
+        statusBadge.innerText = isPlaying ? '▶️ 大屏播放中' : '⏸️ 已暫停';
+        statusBadge.style.color = isPlaying ? '#15803d' : '#b45309';
+      }
+      if (loopBadge) loopBadge.innerText = isLoop ? '🔁 循環開' : '🔁 循環關';
+      if (titleEl) titleEl.innerText = currentMobileMusicState.title || currentMobileMusicState.rawUrl || 'YouTube 音樂';
+      if (playBtn) {
+        playBtn.innerText = isPlaying ? '⏸️ 暫停' : '▶️ 繼續播放';
+        playBtn.style.background = isPlaying ? '#0ea5e9' : '#22c55e';
+      }
+      if (loopBtn) {
+        loopBtn.innerText = isLoop ? '🔁 循環：開' : '🔁 循環：關';
+        loopBtn.style.background = isLoop ? '#10b981' : '#64748b';
+      }
+      if (volSlider && document.activeElement !== volSlider) volSlider.value = vol;
+      if (volLabel) volLabel.innerText = `${vol}%`;
+    }
+
+    function listenToScreenMusicState() {
+      const screenId = getScreenId(false);
+      if (!screenId) return;
+      if (mobileMusicRef) off(mobileMusicRef);
+      mobileMusicRef = ref(db, `screenMusic/${screenId}`);
+      onValue(mobileMusicRef, (snap) => {
+        currentMobileMusicState = snap.val();
+        updateMobileMusicRemoteUI();
+      });
+    }
+
+    window.playYoutubeMusicOnScreen = function() {
+      if (!ensureRoomAuthorized(true)) return;
+      const screenId = getScreenId(false); if (!screenId) return;
+      const rawUrl = document.getElementById('music-url-input').value.trim();
+      const customName = document.getElementById('music-name-input').value.trim();
+      if (!rawUrl) {
+        alert('請先貼上 YouTube 歌曲或播放清單連結！');
+        return;
+      }
+      const parsed = parseYouTubeUrl(rawUrl);
+      if (!parsed) {
+        alert('無法辨識此網址，請貼上有效的 YouTube 或 YouTube Music 連結（例如 youtube.com、youtu.be 或播放清單）。');
+        return;
+      }
+      const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+      saveMusicHistory(normalizedUrl, customName);
+      const prevVol = (currentMobileMusicState && typeof currentMobileMusicState.volume === 'number') ? currentMobileMusicState.volume : 80;
+      const prevLoop = currentMobileMusicState ? currentMobileMusicState.loop !== false : true;
+      const now = Date.now();
+      set(ref(db, `screenMusic/${screenId}`), {
+        active: true,
+        videoId: parsed.videoId || null,
+        listId: parsed.listId || null,
+        rawUrl: normalizedUrl,
+        customTitle: !!customName,
+        title: customName || (parsed.listId && !parsed.videoId ? 'YouTube 播放清單' : 'YouTube 音樂'),
+        playing: true,
+        loop: prevLoop,
+        volume: prevVol,
+        senderId: mobileClientId,
+        playNonce: now,
+        updatedAt: now
+      });
+    };
+
+    window.toggleMobileMusicPlay = function() {
+      if (!ensureRoomAuthorized(true) || !currentMobileMusicState || !currentMobileMusicState.active) return;
+      const screenId = getScreenId(false); if (!screenId) return;
+      update(ref(db, `screenMusic/${screenId}`), {
+        playing: !currentMobileMusicState.playing,
+        senderId: mobileClientId,
+        updatedAt: Date.now()
+      });
+    };
+
+    window.toggleMobileMusicLoop = function() {
+      if (!ensureRoomAuthorized(true) || !currentMobileMusicState || !currentMobileMusicState.active) return;
+      const screenId = getScreenId(false); if (!screenId) return;
+      update(ref(db, `screenMusic/${screenId}`), {
+        loop: currentMobileMusicState.loop === false,
+        senderId: mobileClientId,
+        updatedAt: Date.now()
+      });
+    };
+
+    window.onMobileMusicVolumeInput = function(val) {
+      const vol = Math.min(Math.max(0, Number(val) || 0), 100);
+      const label = document.getElementById('mobile-music-vol-label');
+      if (label) label.innerText = `${vol}%`;
+      if (!ensureRoomAuthorized(false) || !currentMobileMusicState || !currentMobileMusicState.active) return;
+      const screenId = getScreenId(false); if (!screenId) return;
+      currentMobileMusicState.volume = vol;
+      clearTimeout(mobileMusicVolTimer);
+      mobileMusicVolTimer = setTimeout(() => {
+        update(ref(db, `screenMusic/${screenId}`), {
+          volume: vol,
+          senderId: mobileClientId,
+          updatedAt: Date.now()
+        });
+      }, 120);
+    };
+
+    window.stopMobileMusic = function() {
+      if (!ensureRoomAuthorized(true)) return;
+      const screenId = getScreenId(false); if (!screenId) return;
+      remove(ref(db, `screenMusic/${screenId}`));
+    };
+
     // 頁面所有變數與函式就緒後再統一啟動初始化監聽
     loadHistory();
+    loadMusicHistory();
     onRoomIdChanged();
 
     // 🌟 PWA Service Worker 註冊與安裝引導
